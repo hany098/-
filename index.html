@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة التدريب الذكية</title>
+    <style>
+        body { background-color: #f0f2f5; font-family: sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        .quiz-container { background-color: #ffffff; width: 90%; max-width: 450px; padding: 25px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05); text-align: center; }
+        h2 { color: #3b82f6; margin-bottom: 5px; }
+        .subtitle { color: #666; font-size: 14px; margin-bottom: 20px; }
+        .progress-bar-container { background-color: #eef2f7; border-radius: 10px; height: 8px; width: 100%; margin-bottom: 15px; overflow: hidden; }
+        .progress-bar { background-color: #3b82f6; height: 100%; width: 0%; transition: width 0.3s ease; }
+        .quiz-info { display: flex; justify-content: space-between; font-weight: bold; color: #3b82f6; margin-bottom: 20px; }
+        .question-box { background-color: #f8fafc; border-right: 5px solid #3b82f6; padding: 15px; border-radius: 8px; font-weight: bold; text-align: right; margin-bottom: 20px; font-size: 18px; }
+        .options-container { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
+        
+        /* الأزرار */
+        .option-btn { background-color: #ffffff; border: 1px solid #e2e8f0; padding: 15px; border-radius: 10px; text-align: right; font-size: 16px; cursor: pointer; transition: background 0.2s; }
+        
+        /* زر التالي */
+        .next-btn { background-color: #3b82f6; color: white; border: none; padding: 12px; width: 100%; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; display: none; }
+        .next-btn:hover { background-color: #2563eb; }
+
+        /* الألوان عند الحل */
+        .correct-answer { background-color: #d1fae5 !important; border-color: #10b981 !important; color: #065f46 !important; font-weight: bold; }
+        .wrong-answer { background-color: #fee2e2 !important; border-color: #ef4444 !important; color: #991b1b !important; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="quiz-container" id="quizCard">
+        <h2>📝 منصة التدريب المفتوحة</h2>
+        <p class="subtitle">اضغط على الإجابة ثم اضغط "التالي" للمتابعة</p>
+        
+        <div class="progress-bar-container">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+
+        <div class="quiz-info">
+            <span id="questionCount">..</span>
+            <span id="scoreDisplay">..</span>
+        </div>
+
+        <div class="question-box">
+            <p id="questionText">..</p>
+        </div>
+
+        <div class="options-container">
+            <button class="option-btn" onclick="checkAnswer(0, this)"></button>
+            <button class="option-btn" onclick="checkAnswer(1, this)"></button>
+            <button class="option-btn" onclick="checkAnswer(2, this)"></button>
+            <button class="option-btn" onclick="checkAnswer(3, this)"></button>
+        </div>
+
+        <button class="next-btn" id="nextBtn" onclick="goToNextQuestion()">التالي ⬅️</button>
+    </div>
+
+    <script>
+        // 🛑 بنك الأسئلة: اضف هنا أي عدد تريده (100، 200، إلخ) بنفس النمط تماماً 🛑
+        const quizData = [
+            {
+                question: "ما هو عاصمة المملكة العربية السعودية؟",
+                options: ["جدة", "مكة المكرمة", "الرياض", "الدمام"],
+                correct: 2 // الرياض هي الاختيار الثالث (0، 1، 2)
+            },
+            {
+                question: "ما هو العضو المسؤول عن ضخ الدم في جسم الإنسان؟",
+                options: ["الرئة", "القلب", "الكبد", "المعدة"],
+                correct: 1 // القلب هو الاختيار الثاني (0، 1)
+            },
+            {
+                question: "كم عدد أركان الإسلام؟",
+                options: ["3 أركان", "4 أركان", "5 أركان", "6 أركان"],
+                correct: 2 // 5 أركان هي الاختيار الثالث (0، 1، 2)
+            }
+            // 👈 يمكنك إضافة السؤال رقم 4 و 5 و 100 هنا بنفس الشكل، فقط ضع فاصلة (,) بعد القوس المجعد وضعه تحته.
+        ];
+
+        let currentQuestion = 0; let score = 0; let isAnswered = false;
+        const questionText = document.getElementById("questionText");
+        const optionButtons = document.querySelectorAll(".option-btn");
+        const questionCount = document.getElementById("questionCount");
+        const scoreDisplay = document.getElementById("scoreDisplay");
+        const progressBar = document.getElementById("progressBar");
+        const nextBtn = document.getElementById("nextBtn");
+
+        function loadQuiz() {
+            isAnswered = false;
+            nextBtn.style.display = "none"; // إخفاء زر التالي في بداية كل سؤال
+            const currentQuizData = quizData[currentQuestion];
+            questionText.innerText = currentQuizData.question;
+            
+            optionButtons.forEach((btn, index) => { 
+                btn.innerText = currentQuizData.options[index]; 
+                btn.className = "option-btn"; 
+            });
+            
+            questionCount.innerText = "السؤال " + (currentQuestion + 1) + " من " + quizData.length;
+            scoreDisplay.innerText = "الدرجة: " + score;
+            progressBar.style.width = ((currentQuestion + 1) / quizData.length) * 100 + "%";
+        }
+
+        function checkAnswer(selectedIndex, clickedButton) {
+            if (isAnswered) return; 
+            isAnswered = true;
+
+            const correctAnswerIndex = quizData[currentQuestion].correct;
+
+            if (selectedIndex === correctAnswerIndex) {
+                score++;
+                clickedButton.classList.add("correct-answer");
+                clickedButton.innerText += "  "; 
+            } else {
+                clickedButton.classList.add("wrong-answer");
+                clickedButton.innerText += " ❌"; 
+                optionButtons[correctAnswerIndex].classList.add("correct-answer");
+                optionButtons[correctAnswerIndex].innerText += "  ";
+            }
+
+            scoreDisplay.innerText = "الدرجة: " + score;
+            nextBtn.style.display = "block"; // إظهار زر التالي بعد أن يقوم الطالب بالاختيار
+        }
+
+        function goToNextQuestion() {
+            currentQuestion++;
+            if (currentQuestion < quizData.length) {
+                loadQuiz();
+            } else {
+                document.getElementById("quizCard").innerHTML = "<h2>انتهى الاختبار 🎉</h2><p style='font-size:18px;'>النتيجة النهائية: <b>" + score + " من " + quizData.length + "</b></p><button onclick='location.reload()' style='padding:12px 25px; background:#3b82f6; color:white; border:none; border-radius:8px; cursor:pointer; font-size:16px;'>إعادة الاختبار 🔄</button>";
+            }
+        }
+        
+        loadQuiz();
+    </script>
+</body>
+</html>
